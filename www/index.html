@@ -1,0 +1,160 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Meena Candy - Fixed</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Arial,sans-serif;background:#0a0a0a;color:#fff;overflow-x:hidden}
+#splash{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;animation:splashOut .8s ease 3s forwards}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+.logo{font-size:52px;font-weight:900;text-align:center;background:linear-gradient(#fff,#ff9ad5,#ff2d95);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 0 #7a0040)}
+.tag{color:#ffd166;letter-spacing:3px;margin:8px}
+.candycluster{font-size:44px;margin:14px 0}
+.presented{font-size:13px;color:#ccc;margin-top:10px}
+.nameBig{font-size:22px;color:#fff}
+#game{max-width:480px;margin:0 auto;padding:10px;display:none}
+#game.show{display:block}
+.hud{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:8px 10px;border-radius:20px;font-weight:700;font-size:14px}
+#board{width:min(92vw,440px);aspect-ratio:1;margin:10px auto;background:linear-gradient(180deg,#3a1400,#0a2a5e 30%,#0a2a5e 70%,#3a1400);border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:4px;position:relative;overflow:hidden;touch-action:none;user-select:none}
+.cell{background:rgba(255,255,255,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:transform .18s,opacity .18s;position:relative;box-shadow:inset 0 2px 4px rgba(255,255,255,.4)}
+.cell.selected{outline:3px solid #ffe600;transform:scale(1.08)}
+.cell.crushing{transform:scale(1.35);opacity:0}
+.cell.swap-anim{transition:transform .18s}
+#msg{text-align:center;min-height:22px;color:#ffe600;font-weight:700}
+.btn{background:#ff2d95;border:none;color:#fff;padding:10px 14px;border-radius:20px;font-weight:800;margin:4px;cursor:pointer}
+.btn.gold{background:linear-gradient(#ffd700,#ff9d00);color:#000}
+.boosters{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.booster{background:#222;border:2px solid #555;color:#fff;padding:10px;border-radius:14px;cursor:pointer;font-size:14px}
+.booster.active{border-color:#ffe600;background:#444;transform:scale(1.05)}
+.card{background:#1a1a1a;border-radius:14px;padding:12px;margin:10px 0}
+input{padding:10px;border-radius:10px;border:1px solid #555;width:100%;background:#222;color:#fff}
+.row{display:flex;gap:6px}
+</style></head>
+<body>
+<div id="splash"><div class="logo">MEENA<br>CANDY</div><div class="tag">Swap. Match. Cascade.</div><div class="candycluster">🍬🍭🍬🍓🍋🍇</div><div class="presented">Presented By</div><div class="nameBig">Umreena Atta</div></div>
+<div id="game">
+<div style="text-align:center"><div style="font-size:44px;font-weight:900;background:linear-gradient(90deg,#ffd166,#ff2d95,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Meena Candy</div><div style="margin:14px 0 14px;font-size:20px;font-weight:600;letter-spacing:2px;color:#fff;text-shadow:0 0 12px rgba(255,255,255,.6)">Umreena Atta</div><div style="display:inline-block;background:#7a2a4a;padding:6px 14px;border-radius:6px;letter-spacing:4px;font-weight:800;font-size:13px">SWAP. MATCH. CASCADE.</div><div style="margin:8px 0;color:#ddd;font-size:13px">Line up candies, earn gold, and climb from rank #1872 into the Top 10.</div></div>
+<div id="nameBox" class="card"><b>Enter your name</b><div class="row" style="margin-top:8px"><input id="nameInput" placeholder="Your name"><button class="btn" onclick="saveName()">Save</button></div></div>
+<div class="hud"><div class="pill">👤 <span id="pName">Player</span></div><div class="pill">⭐ Score <span id="score">0</span></div><div class="pill">🎯 Target 500</div><div class="pill">Moves <span id="moves">20</span></div><div class="pill">Level <span id="level">1</span></div><button class="btn gold" onclick="buyMoves()">🪙 Gold <span id="gold">200</span> | +5 Moves</button></div>
+<div id="msg">Drag a candy to swap — make 3 in a row!</div>
+<div id="board"></div>
+<div class="boosters">
+<button class="booster" id="bHammer" onclick="selectBooster('hammer')">🔨 Hammer (<span id="cHammer">3</span>)</button>
+<button class="booster" id="bMissile" onclick="selectBooster('missile')">🚀 Missile (<span id="cMissile">2</span>)</button>
+<button class="booster" id="bBomb" onclick="selectBooster('bomb')">💣 Bomb (<span id="cBomb">1</span>)</button>
+<button class="btn" onclick="shuffleBoard()">🔀 Shuffle</button>
+<button class="btn" onclick="resetGame()">🔄 Restart</button>
+</div>
+<div class="card"><b>🎁 Bonus Box</b><div class="row" style="margin-top:8px"><input id="bonusInput" placeholder="Enter code"><button class="btn" onclick="redeem()">Redeem</button></div><div id="bonusMsg" style="margin-top:6px;color:#7dff8a"></div><small>Hint: try romeena</small></div>
+<div class="card"><b>🏆 Leaderboard</b><div style="color:#ffe600;font-weight:800;margin:6px 0">You are at 1872</div><div>1. Ayesha — 9850<br>2. Fatima — 9120<br>3. Ali — 8740<br>4. Sara — 8200<br>...<br><b>1872. <span id="lbName">You</span> — <span id="lbScore">0</span></b></div></div>
+<div class="card"><b>👥 Competition — Active Players</b><div>🟢 Hira playing Level 5 • 🟢 Bilal playing Level 3 • 🟢 Mahnoor playing Level 8</div></div>
+</div>
+<script>
+const EMOJI=['🍓','🍋','🍇','🍊','🍏','💎','🍬','🍭'];
+let board=[], score=0, moves=20, gold=200, selected=null, isAnimating=false, activeBooster=null, counts={hammer:3,missile:2,bomb:1};
+const boardEl=document.getElementById('board');
+function randCandy(){return Math.floor(Math.random()*6);}
+function createBoard(){
+  board=[];
+  for(let r=0;r<8;r++){ board[r]=[]; for(let c=0;c<8;c++){ let v; do{ v=randCandy(); }while((c>=2 && board[r][c-1]===v && board[r][c-2]===v)||(r>=2 && board[r-1][c]===v && board[r-2][c]===v)); board[r][c]=v; } }
+  render();
+}
+function render(){
+  boardEl.innerHTML='';
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const d=document.createElement('div'); d.className='cell'; d.textContent=EMOJI[board[r][c]]; d.dataset.r=r; d.dataset.c=c;
+    if(selected && selected.r===r && selected.c===c) d.classList.add('selected');
+    d.addEventListener('pointerdown', e=>onDown(e,r,c));
+    d.addEventListener('click', ()=>onTap(r,c));
+    boardEl.appendChild(d);
+  }
+  document.getElementById('score').textContent=score;
+  document.getElementById('moves').textContent=moves;
+  document.getElementById('gold').textContent=gold;
+  document.getElementById('lbScore').textContent=score;
+  document.getElementById('cHammer').textContent=counts.hammer;
+  document.getElementById('cMissile').textContent=counts.missile;
+  document.getElementById('cBomb').textContent=counts.bomb;
+}
+let dragStart=null;
+function onDown(e,r,c){ if(isAnimating) return; dragStart={r,c,x:e.clientX,y:e.clientY}; }
+function onTap(r,c){
+  if(activeBooster){ useBooster(r,c); return; }
+  if(!selected){ selected={r,c}; render(); return; }
+  // second tap = try swap if adjacent
+  if(Math.abs(selected.r-r)+Math.abs(selected.c-c)===1){ trySwap(selected,r,c); } else { selected={r,c}; render(); }
+}
+// Also handle drag release on board
+boardEl.addEventListener('pointerup', e=>{
+  if(!dragStart) return;
+  const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y;
+  let tr=dragStart.r, tc=dragStart.c;
+  if(Math.abs(dx)>18 || Math.abs(dy)>18){
+    if(Math.abs(dx)>Math.abs(dy)) tc+= dx>0?1:-1; else tr+= dy>0?1:-1;
+    if(tr>=0&&tr<8&&tc>=0&&tc<8){ trySwap(dragStart,tr,tc); }
+  }
+  dragStart=null;
+});
+function trySwap(a,bR,bC){
+  if(isAnimating) return;
+  // swap
+  let tmp=board[a.r][a.c]; board[a.r][a.c]=board[bR][bC]; board[bR][bC]=tmp;
+  selected=null; render();
+  let matches=findMatches();
+  if(matches.length===0){
+    document.getElementById('msg').textContent='No match — swapping back...';
+    setTimeout(()=>{ let t2=board[a.r][a.c]; board[a.r][a.c]=board[bR][bC]; board[bR][bC]=t2; render(); },250);
+    return;
+  }
+  moves--; if(moves<0) moves=0;
+  document.getElementById('msg').textContent='💥 CRUSH!';
+  crushLoop();
+}
+function findMatches(){
+  let set=new Set();
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    if(c+2<8 && board[r][c]===board[r][c+1] && board[r][c]===board[r][c+2]){ set.add(r+','+c); set.add(r+','+(c+1)); set.add(r+','+(c+2)); }
+    if(r+2<8 && board[r][c]===board[r+1][c] && board[r][c]===board[r+2][c]){ set.add(r+','+c); set.add((r+1)+','+c); set.add((r+2)+','+c); }
+  }
+  return [...set].map(s=>{let [r,c]=s.split(',').map(Number); return {r,c};});
+}
+function crushLoop(){
+  isAnimating=true;
+  let matches=findMatches();
+  if(matches.length===0){ isAnimating=false; checkEnd(); render(); return; }
+  // visual crush
+  matches.forEach(m=>{ let idx=m.r*8+m.c; let cell=boardEl.children[idx]; if(cell) cell.classList.add('crushing'); });
+  // sound via WebAudio beep
+  try{ let ctx=new (window.AudioContext||window.webkitAudioContext)(); let o=ctx.createOscillator(); o.frequency.value=600; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.15); }catch(e){}
+  setTimeout(()=>{
+    matches.forEach(m=>{ board[m.r][m.c]=-1; });
+    score+=matches.length*10; document.getElementById('msg').textContent='💥 Crushed '+matches.length+' candies! +'+(matches.length*10);
+    // drop
+    for(let c=0;c<8;c++){ let write=7; for(let r=7;r>=0;r--){ if(board[r][c]!==-1){ board[write][c]=board[r][c]; if(write!==r) board[r][c]=-1; write--; } } for(let r=write;r>=0;r--){ board[r][c]=randCandy(); } }
+    render();
+    setTimeout(()=>crushLoop(),250);
+  },350);
+}
+function checkEnd(){
+  if(score>=500){ document.getElementById('msg').textContent='🎉 Level Complete!'; setTimeout(()=>{ alert('Level Complete! Score '+score); score=0; moves=20; let lv=parseInt(document.getElementById('level').textContent)+1; document.getElementById('level').textContent=lv; createBoard(); },300); }
+  else if(moves<=0){ document.getElementById('msg').textContent='Game Over — buy moves or restart'; }
+}
+function selectBooster(t){ activeBooster = activeBooster===t? null:t; document.querySelectorAll('.booster').forEach(b=>b.classList.remove('active')); if(activeBooster) document.getElementById(t==='hammer'?'bHammer':t==='missile'?'bMissile':'bBomb').classList.add('active'); document.getElementById('msg').textContent= activeBooster? 'Tap a candy to use '+t : 'Choose a candy to swap'; }
+function useBooster(r,c){
+  if(counts[activeBooster]<=0){ document.getElementById('msg').textContent='Not enough — buy with gold (50 gold)'; if(gold>=50){ gold-=50; counts[activeBooster]++; } else return; }
+  counts[activeBooster]--; let targets=[];
+  if(activeBooster==='hammer') targets=[{r,c}];
+  if(activeBooster==='missile'){ for(let i=0;i<8;i++) targets.push({r,c:i}); }
+  if(activeBooster==='bomb'){ for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ let nr=r+dr,nc=c+dc; if(nr>=0&&nr<8&&nc>=0&&nc<8) targets.push({r:nr,c:nc}); } }
+  document.getElementById('msg').textContent='💥 '+activeBooster.toUpperCase()+' BLAST!';
+  targets.forEach(t=>{ let idx=t.r*8+t.c; let cell=boardEl.children[idx]; if(cell) cell.classList.add('crushing'); });
+  activeBooster=null; document.querySelectorAll('.booster').forEach(b=>b.classList.remove('active'));
+  setTimeout(()=>{ targets.forEach(t=>board[t.r][t.c]=-1); score+=targets.length*10; for(let col=0;col<8;col++){ let write=7; for(let row=7;row>=0;row--){ if(board[row][col]!==-1){ board[write][col]=board[row][col]; if(write!==row) board[row][col]=-1; write--; } } for(let row=write;row>=0;row--) board[row][col]=randCandy(); } render(); crushLoop(); },350);
+}
+function buyMoves(){ if(gold>=50){ gold-=50; moves+=5; document.getElementById('msg').textContent='+5 Moves bought!'; render(); } else document.getElementById('msg').textContent='Not enough gold — use Bonus Box!'; }
+function redeem(){ let v=document.getElementById('bonusInput').value.trim().toLowerCase(); if(v==='romeena'){ gold+=500; document.getElementById('bonusMsg').textContent='✅ +500 Gold added!'; render(); } else document.getElementById('bonusMsg').textContent='❌ Wrong code'; }
+function saveName(){ let n=document.getElementById('nameInput').value.trim(); if(n){ document.getElementById('pName').textContent=n; document.getElementById('lbName').textContent=n; document.getElementById('nameBox').style.display='none'; } }
+function shuffleBoard(){ for(let i=0;i<100;i++){ let r1=Math.floor(Math.random()*8),c1=Math.floor(Math.random()*8),r2=Math.floor(Math.random()*8),c2=Math.floor(Math.random()*8); let t=board[r1][c1]; board[r1][c1]=board[r2][c2]; board[r2][c2]=t; } render(); }
+function resetGame(){ score=0; moves=20; createBoard(); }
+setTimeout(()=>{ document.getElementById('splash').style.display='none'; document.getElementById('game').classList.add('show'); },3500);
+createBoard();
+</script></body></html>
